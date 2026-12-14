@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  tagline     String   @default("")
+  about       String   @default("")
+  description String   @default("")
+  size        String   @default("")
+  price       Int
+  oldPrice    Int?
+  inStock     Boolean  @default(true)
+  stock       Int      @default(0)
+  images      String   @default("")
+  active      Boolean  @default(true)
+  featured    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  token         String      @unique @default(cuid())
+  name          String
+  email         String
+  phone         String
+  address       String
+  city          String
+  notes         String      @default("")
+  paymentMethod String
+  paymentStatus String      @default("PENDING")
+  status        String      @default("NEW")
+  subtotal      Int
+  delivery      Int
+  total         Int
+  paymentRef    String      @default("")
+  receiptUrl    String      @default("")
+  courier       String      @default("")
+  trackingId    String      @default("")
+  createdAt     DateTime    @default(now())
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  name      String
+  size      String  @default("")
+  price     Int
+  qty       Int
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Inquiry {
+  id        Int      @id @default(autoincrement())
+  kind      String   // RESELLER or CONTACT
+  name      String
+  email     String
+  phone     String   @default("")
+  city      String   @default("")
+  message   String   @default("")
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

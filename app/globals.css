@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #fbfaf6;
+  color: #15201a;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #1e5a43;
+  color: #fbfaf6;
+}
+
+@layer components {
+  .label {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-clay;
+  }
+  .field {
+    @apply w-full rounded-none border-0 border-b-2 border-ink/25 bg-transparent px-0 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink/35 focus:border-forest;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-paper transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-forest px-6 py-3 text-sm font-semibold text-forest transition hover:bg-forest hover:text-paper disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .eyebrow {
+    @apply flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-deep;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply h-px w-8 bg-amber-deep;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
