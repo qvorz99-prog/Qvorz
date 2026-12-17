@@ -187,11 +187,43 @@ export async function resetTestData(formData: FormData): Promise<void> {
 
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "OrderItem", "Order", "Inquiry", "Notification", "RateLimit" RESTART IDENTITY CASCADE');
   if (wipeProducts) await prisma.product.deleteMany();
-  if (wipeText) await prisma.setting.deleteMany();
+  if (wipeText) await prisma.setting.deleteMany({ where: { NOT: { key: { startsWith: "vapid." } } } });
 
   if (blobs.length && process.env.BLOB_READ_WRITE_TOKEN) {
     try { await del(blobs); } catch (e) { console.error("blob cleanup failed", e); }
   }
   revalidatePath("/", "layout");
   redirect(adminHref("/reset?done=1"));
+}
+
+// The Integrations page: only these keys can be changed from it, and IDs must look right.
+const INTEGRATION_KEYS: Record<string, RegExp> = {
+  "track.meta": /^\d{5,20}$/,
+  "track.tiktok": /^[A-Za-z0-9]{8,32}$/,
+  "track.ga4": /^G-[A-Z0-9]{4,20}$/,
+  "track.gads": /^AW-\d{6,15}$/,
+  "track.gads.label": /^[\w-]{4,40}$/,
+  "pay.jazzcash.number": /^[0-9+\s-]{10,20}$/,
+  "pay.jazzcash.name": /^[^<>]{2,60}$/,
+  "pay.easypaisa.number": /^[0-9+\s-]{10,20}$/,
+  "pay.easypaisa.name": /^[^<>]{2,60}$/,
+  "contact.whatsapp": /^\d{10,15}$/,
+};
+
+export async function saveIntegrations(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const bad: string[] = [];
+  for (const [key, re] of Object.entries(INTEGRATION_KEYS)) {
+    if (!formData.has(key)) continue;
+    const v = String(formData.get(key) ?? "").trim();
+    if (v === "") {
+      await prisma.setting.deleteMany({ where: { key } });
+    } else if (re.test(v)) {
+      await prisma.setting.upsert({ where: { key }, create: { key, value: v }, update: { value: v } });
+    } else {
+      bad.push(key);
+    }
+  }
+  revalidatePath("/", "layout");
+  redirect(adminHref(bad.length ? `/integrations?bad=${encodeURIComponent(bad.join(","))}` : "/integrations?saved=1"));
 }

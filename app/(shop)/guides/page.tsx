@@ -13,7 +13,8 @@ export const metadata: Metadata = {
 export default function GuidesIndex() {
   const groups = [
     ["By concern", GUIDES.filter((g) => g.kind === "concern")],
-    ["By city", GUIDES.filter((g) => g.kind !== "concern")],
+    ["Start here", GUIDES.filter((g) => g.kind === "country")],
+    ["By city", GUIDES.filter((g) => g.kind === "city")],
   ] as const;
   return (
     <div className="mx-auto max-w-3xl px-5 pt-10 md:px-8">

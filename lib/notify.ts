@@ -1,15 +1,14 @@
 import webpush from "web-push";
 import { prisma } from "./prisma";
 import { adminHref } from "./adminpath";
+import { getVapid } from "./vapid";
 
 let ready: boolean | null = null;
-function pushReady() {
+async function pushReady() {
   if (ready !== null) return ready;
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  if (!pub || !priv) return (ready = false);
   try {
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT || process.env.NEXT_PUBLIC_SITE_URL || "mailto:admin@example.com", pub, priv);
+    const { pub, priv } = await getVapid();
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/^http:/, "https:") || "mailto:admin@example.com", pub, priv);
     ready = true;
   } catch (e) {
     console.error("VAPID setup failed", e);
@@ -25,7 +24,7 @@ export type Alert = { kind: "ORDER" | "INQUIRY" | "RECEIPT" | "STOCK"; title: st
 export async function notify(n: Alert) {
   try {
     await prisma.notification.create({ data: { kind: n.kind, title: n.title.slice(0, 120), body: (n.body ?? "").slice(0, 300), link: n.link ?? "" } });
-    if (!pushReady()) return;
+    if (!(await pushReady())) return;
     const subs = await prisma.pushSub.findMany();
     if (!subs.length) return;
     const payload = JSON.stringify({ title: n.title, body: n.body ?? "", url: adminHref(n.link || "/notifications"), tag: n.kind });

@@ -1,4 +1,5 @@
 import { DELIVERY, money } from "./format";
+import { MORE_GUIDES } from "./guides-more";
 
 export type Guide = {
   slug: string;
@@ -53,7 +54,7 @@ export const GUIDES: Guide[] = [
     slug: "hair-oil-in-pakistan",
     kind: "country",
     label: "Hair oil in Pakistan",
-    title: "Hair Oil in Pakistan | Natural Oils, Delivered Nationwide",
+    title: "Best Hair Oil in Pakistan (2026) | Natural Oils, Delivered Nationwide",
     h1: "Hair oil in Pakistan",
     description: `Buy natural hair oil in Pakistan. QVORZ makes small-batch oils with no mineral oil, with cash on delivery and flat ${money(DELIVERY)} delivery nationwide.`,
     quick: `QVORZ sells small-batch hair oils online in Pakistan with no mineral oil. We deliver nationwide for a flat ${money(DELIVERY)} and accept cash on delivery. Pick an oil by your main concern: dryness, hair fall, dandruff-prone scalp or shine. Read the ingredient list first, since many cheap oils are mostly mineral oil.`,
@@ -82,6 +83,14 @@ export const GUIDES: Guide[] = [
   },
   city("Lahore", "Lahore has very hot summers and dry, cool winters, so hair and scalp swing between sweaty and dry through the year.", "In summer, use a few drops and wash out within a few hours so sweat and oil do not build up. In winter, a richer oil left overnight helps with dryness."),
   city("Karachi", "Karachi is humid for much of the year, which can leave hair frizzy and the scalp oily.", "Choose a light oil, apply mostly to the lengths and ends, and avoid heavy overnight applications on an oily scalp."),
+  city("Rawalpindi", "Rawalpindi has hot summers and cool, fairly dry winters, so hair is oily in summer and dry in winter.", "Use a light oil on the lengths in summer and a richer oil once or twice a week in winter."),
+  city("Faisalabad", "Faisalabad has very hot summers and dusty air, which can leave the scalp sweaty and hair dry at the ends.", "Wash after oiling within a few hours in summer and focus oil on the ends."),
+  city("Multan", "Multan is among the hottest cities in Pakistan in summer, with dry air that dries out the scalp and ends.", "Oil the ends and mid-lengths, use less on the roots in the heat and shampoo regularly."),
+  city("Peshawar", "Peshawar has hot summers and cool winters with dust in the air, so hair can get dry and dull.", "A richer oil once a week in winter and a light oil in summer works well."),
+  city("Gujranwala", "Gujranwala has hot, humid summers during the monsoon and cool winters.", "Choose a light oil in humid months and keep a richer one for winter."),
+  city("Hyderabad", "Hyderabad is hot for most of the year with warm, sometimes humid air that can make the scalp sweaty.", "Keep oiling sessions short in the heat and wash it out the same day."),
+  city("Sialkot", "Sialkot has humid, rainy summers and cool winters, so frizz in monsoon and dryness in winter are common.", "Use a few drops of a light oil on the ends for frizz and a richer oil in winter."),
+  city("Quetta", "Quetta has cold, very dry winters, which strip moisture from the scalp and make hair brittle.", "Oil twice a week in winter with a richer oil and wash with lukewarm water."),
   city("Islamabad", "Islamabad has cold, dry winters and warm summers, and dry air often means a tight, flaky scalp in winter.", "A richer oil massaged into the scalp once a week in winter can ease dryness. Use less in summer."),
   {
     slug: "best-hair-oil-for-dandruff",
@@ -118,7 +127,7 @@ export const GUIDES: Guide[] = [
     slug: "best-hair-oil-for-hair-fall",
     kind: "concern",
     label: "Best hair oil for hair fall",
-    title: "Hair Oil for Hair Fall in Pakistan | Best Oil Tips & Honest Guide",
+    title: "Best Hair Oil for Hair Fall in Pakistan (2026) | Honest Guide",
     h1: "Best hair oil for hair fall",
     description: "Which hair oil is best for hair fall? What oil can and cannot do, how to reduce breakage, and when to get your iron, vitamin D and thyroid checked.",
     quick: "Losing 50 to 100 hairs a day is normal. Hair oil cannot stop hair loss caused by genetics, hormones or nutrient deficiency, but it can reduce breakage from dryness and make a scalp massage routine easier. If shedding is heavy or lasts for months, ask a doctor about iron, vitamin D and thyroid tests.",
@@ -374,6 +383,7 @@ export const GUIDES: Guide[] = [
       { q: "Why is my scalp flaky in winter?", a: "Dry air can cause dry flakes. If flakes are oily, yellowish or very itchy it may be dandruff, which needs a different treatment." },
     ],
   },
+  ...MORE_GUIDES,
 ];
 
 export const getGuide = (slug: string) => GUIDES.find((g) => g.slug === slug);

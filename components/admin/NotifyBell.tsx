@@ -22,7 +22,7 @@ function beep() {
   } catch {}
 }
 
-export default function NotifyBell({ base }: { base: string }) {
+export default function NotifyBell({ base, vapidKey }: { base: string; vapidKey: string }) {
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<Item[]>([]);
   const [open, setOpen] = useState(false);
@@ -109,7 +109,7 @@ export default function NotifyBell({ base }: { base: string }) {
             ))}
           </ul>
           <div className="space-y-3 border-t border-ink/15 px-4 py-3">
-            <EnableAlerts />
+            <EnableAlerts vapidKey={vapidKey} />
             <Link href={base + "/notifications"} onClick={() => setOpen(false)} className="block text-xs font-semibold underline underline-offset-4">All notifications</Link>
           </div>
         </div>

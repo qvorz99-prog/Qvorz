@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { savePushSub } from "@/app/internal-admin/notify-actions";
 
-const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
 
 function toKey(b64: string) {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
@@ -12,7 +11,8 @@ function toKey(b64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
-export default function EnableAlerts() {
+export default function EnableAlerts({ vapidKey }: { vapidKey: string }) {
+  const KEY = vapidKey;
   const [perm, setPerm] = useState<"unsupported" | "default" | "granted" | "denied">("default");
   const [push, setPush] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -41,7 +41,7 @@ export default function EnableAlerts() {
         setPush(true);
         setMsg("Done. This phone or computer will get alerts even when the admin is closed.");
       } else {
-        setMsg("Alerts will show while the admin page is open. (Background alerts need the push keys in Vercel.)");
+        setMsg("Alerts will show while the admin page is open. ");
       }
     } catch (e) {
       console.error(e);

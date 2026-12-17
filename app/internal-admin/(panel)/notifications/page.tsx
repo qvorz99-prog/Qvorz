@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
 import { adminHref } from "@/lib/adminpath";
 import { fmtDate } from "@/lib/format";
+import { getVapid } from "@/lib/vapid";
 import EnableAlerts from "@/components/admin/EnableAlerts";
 import { markAllRead } from "../../notify-actions";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
   await requireAdmin();
+  const vapid = await getVapid().catch(() => ({ pub: "", priv: "" }));
   const list = await prisma.notification.findMany({ orderBy: { id: "desc" }, take: 100 });
   const unread = list.filter((n) => !n.read).length;
   return (
@@ -20,7 +22,7 @@ export default async function NotificationsPage() {
       </div>
       <div className="mt-5 border-2 border-ink p-4">
         <p className="label">Phone / computer alerts</p>
-        <div className="mt-2"><EnableAlerts /></div>
+        <div className="mt-2"><EnableAlerts vapidKey={vapid.pub} /></div>
       </div>
       <ul className="mt-6 divide-y divide-ink/15 border-2 border-ink">
         {list.length === 0 && <li className="px-5 py-10 text-center text-sm text-clay">No notifications yet.</li>}
