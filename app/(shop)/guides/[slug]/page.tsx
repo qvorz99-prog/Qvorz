@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { GUIDES, getGuide } from "@/lib/guides";
+import { getGuide, relatedGuides } from "@/lib/guides";
 import { breadcrumbJsonLd, faqJsonLd, abs } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import ProductCard from "@/components/ProductCard";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // cached for 60 s, refreshed when you save in admin
 
 type Props = { params: { slug: string } };
 
@@ -31,7 +31,7 @@ export default async function GuidePage({ params }: Props) {
     orderBy: [{ featured: "desc" }, { createdAt: "asc" }],
     take: 8,
   });
-  const related = GUIDES.filter((x) => x.slug !== g.slug && x.kind !== "country").slice(0, 6);
+  const related = relatedGuides(g.slug, 10);
 
   const article = {
     "@context": "https://schema.org",
@@ -102,7 +102,7 @@ export default async function GuidePage({ params }: Props) {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-lg font-semibold">More guides</h2>
+        <h2 className="text-lg font-semibold">More hair oil guides</h2>
         <ul className="mt-3 flex flex-wrap gap-2">
           {related.map((r) => (
             <li key={r.slug}>
@@ -113,6 +113,11 @@ export default async function GuidePage({ params }: Props) {
           ))}
         </ul>
       </section>
+
+      <p className="mt-6 text-sm text-ink/75">
+        More answers on <Link href="/faq" className="underline underline-offset-4">delivery, payment and tracking</Link>, or go back to{" "}
+        <Link href="/guides/hair-oil-in-pakistan" className="underline underline-offset-4">hair oil in Pakistan</Link>.
+      </p>
 
       <p className="mt-10 text-xs text-clay">
         This guide is general information about hair care and is not medical advice. See a doctor for persistent hair loss or scalp problems.

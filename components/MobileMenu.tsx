@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import ThemedImg from "./ThemedImg";
 
 const LINKS: [string, string][] = [
   ["Home", "/"],
   ["Shop all oils", "/#shop"],
   ["Hair oil guides", "/guides"],
   ["Track your order", "/track"],
+  ["FAQ", "/faq"],
   ["About us", "/about"],
   ["Contact us", "/contact"],
   ["Become a reseller", "/reseller"],
@@ -43,7 +45,7 @@ export default function MobileMenu() {
         >
           <div className="flex items-center justify-between border-b border-ink/15 px-5 py-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-word-dark.png" alt="QVORZ" className="h-6 w-auto" />
+            <ThemedImg light="/logo-word-dark.png" dark="/logo-word-light.png" alt="QVORZ" className="h-6 w-auto" />
             <button onClick={() => setOpen(false)} className="text-sm font-semibold underline underline-offset-4">Close</button>
           </div>
           <ul className="flex-1 overflow-y-auto px-2 py-3">

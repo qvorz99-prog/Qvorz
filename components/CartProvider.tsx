@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/track";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 export type CartItem = {
@@ -50,6 +51,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, ready]);
 
   const add = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
+    track("AddToCart", [{ id: item.id, name: item.name, price: item.price, qty }]);
     setItems((cur) => {
       const found = cur.find((i) => i.id === item.id);
       if (found) {

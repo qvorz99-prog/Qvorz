@@ -6,30 +6,79 @@ html {
   scroll-behavior: smooth;
 }
 
+:root {
+  --paper: 250 249 245;
+  --bone: 238 241 235;
+  --ink: 20 33 26;
+  --forest: 31 77 52;
+  --amber: 184 137 59;
+  --amber-deep: 140 98 28;
+  --clay: 94 106 98;
+  --card: 255 255 255;
+  color-scheme: light;
+}
+.dark {
+  --paper: 14 22 18;
+  --bone: 24 36 30;
+  --ink: 240 243 237;
+  --forest: 94 168 122;
+  --amber: 212 168 92;
+  --amber-deep: 232 196 128;
+  --clay: 156 170 160;
+  --card: 20 31 26;
+  color-scheme: dark;
+}
+
 body {
-  background: #fbfaf6;
-  color: #15201a;
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  letter-spacing: 0.035em;
+  line-height: 1.6;
 }
 
 ::selection {
-  background: #1e5a43;
-  color: #fbfaf6;
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+
+/* smooth colour change while toggling the theme */
+html.theme-anim,
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease, stroke 0.4s ease !important;
+}
+
+/* scroll reveal */
+.reveal {
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal-hide {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
 }
 
 @layer components {
   .label {
-    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-clay;
+    @apply mb-1.5 block text-[12px] font-medium uppercase tracking-[0.14em] text-clay;
   }
   .field {
     @apply w-full rounded-none border-0 border-b-2 border-ink/25 bg-transparent px-0 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink/35 focus:border-forest;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-paper transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 bg-forest px-6 py-3 text-sm font-medium tracking-[0.1em] text-paper transition duration-200 hover:-translate-y-0.5 hover:bg-amber active:translate-y-0 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-forest px-6 py-3 text-sm font-semibold text-forest transition hover:bg-forest hover:text-paper disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 border border-forest px-6 py-3 text-sm font-medium tracking-[0.1em] text-forest transition duration-200 hover:-translate-y-0.5 hover:bg-forest hover:text-paper active:translate-y-0 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .eyebrow {
     @apply flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-deep;

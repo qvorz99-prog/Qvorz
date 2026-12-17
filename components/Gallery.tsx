@@ -5,34 +5,26 @@ import Bottle from "./Bottle";
 
 export default function Gallery({ images, name }: { images: string[]; name: string }) {
   const [i, setI] = useState(0);
+  const n = images.length;
+  const go = (d: number) => setI((x) => (x + d + n) % n);
 
   return (
     <div>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-bone">
-        {images.length ? (
+      <div className="relative aspect-square overflow-hidden border border-ink/10 bg-bone" data-fly>
+        {n ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={images[i]} alt={name} className="h-full w-full object-cover" />
+          <img src={images[i]} alt={`${name}, photo ${i + 1} of ${n}`} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full items-end justify-center pb-12">
             <Bottle className="h-[80%]" />
           </div>
         )}
       </div>
-      {images.length > 1 && (
-        <div className="mt-4 flex gap-3">
-          {images.map((src, n) => (
-            <button
-              key={src}
-              onClick={() => setI(n)}
-              aria-label={`Show image ${n + 1}`}
-              className={`h-20 w-16 overflow-hidden rounded border-2 transition ${
-                n === i ? "border-ink" : "border-transparent opacity-60 hover:opacity-100"
-              }`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="h-full w-full object-cover" />
-            </button>
-          ))}
+      {n > 1 && (
+        <div className="mt-4 flex items-center justify-center gap-8 text-sm">
+          <button onClick={() => go(-1)} aria-label="Previous image" className="grid h-10 w-10 place-items-center text-xl">‹</button>
+          <span className="tabular-nums text-clay" aria-live="polite">{i + 1}/{n}</span>
+          <button onClick={() => go(1)} aria-label="Next image" className="grid h-10 w-10 place-items-center text-xl">›</button>
         </div>
       )}
     </div>

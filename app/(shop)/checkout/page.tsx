@@ -3,7 +3,7 @@ import CheckoutForm from "@/components/CheckoutForm";
 import { getSettings } from "@/lib/settings";
 import { wallets } from "@/lib/pay";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // cached for 60 s, refreshed when you save in admin
 export const metadata: Metadata = { title: "Checkout", robots: { index: false, follow: false } };
 
 export default async function CheckoutPage() {

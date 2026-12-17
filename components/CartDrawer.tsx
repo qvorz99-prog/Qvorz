@@ -58,7 +58,7 @@ export default function CartDrawer() {
                   <div className="grid h-24 w-20 shrink-0 place-items-center overflow-hidden rounded bg-bone">
                     {i.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={i.image} alt="" className="h-full w-full object-cover" />
+                      <img src={i.image} alt={`${i.name} hair oil`} className="h-full w-full object-cover" />
                     ) : (
                       <Bottle className="h-16" />
                     )}

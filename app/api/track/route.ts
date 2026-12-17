@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { allow, clientIp } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 
 // Order number + phone number -> link to the order page.
 export async function POST(req: Request) {
+  if (!(await allow(`track:${clientIp(headers())}`, 10, 10 * 60 * 1000))) {
+    return NextResponse.json({ error: "Too many tries. Please wait a few minutes." }, { status: 429 });
+  }
   const b = await req.json().catch(() => ({}));
   const num = Number(String(b.order ?? "").replace(/\D/g, ""));
   const phone = String(b.phone ?? "").replace(/\D/g, "").slice(-10);

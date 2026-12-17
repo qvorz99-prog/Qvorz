@@ -13,7 +13,8 @@ export function orgJsonLd(instagram?: string) {
     description: "Small-batch hair oils sold online across Pakistan.",
     areaServed: { "@type": "Country", name: "Pakistan" },
     currenciesAccepted: process.env.NEXT_PUBLIC_CURRENCY || "PKR",
-    paymentAccepted: "Cash on delivery, credit card, debit card",
+    paymentAccepted: "Cash on delivery, JazzCash, Easypaisa",
+    knowsAbout: ["Hair oil", "Hair fall", "Shiny hair", "Smooth and silky hair", "Rosemary hair oil", "Onion hair oil", "Dry and frizzy hair"],
     ...(instagram ? { sameAs: [instagram] } : {}),
   };
 }

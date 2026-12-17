@@ -1,9 +1,25 @@
+import { createHash } from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { COOKIE, verifyToken } from "./auth";
+import { prisma } from "./prisma";
+import { COOKIE, readSid } from "./auth";
+import { adminHref } from "./adminpath";
 
-// Call at the top of every admin page and every admin server action.
+export const hashSid = (sid: string) => createHash("sha256").update(sid).digest("hex");
+
+// True only when the cookie is signed AND a live session row exists in the database.
+export async function isAdmin(): Promise<boolean> {
+  const sid = await readSid(cookies().get(COOKIE)?.value);
+  if (!sid) return false;
+  try {
+    const row = await prisma.adminSession.findUnique({ where: { id: hashSid(sid) } });
+    return !!row && row.expiresAt.getTime() > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+// Call at the top of EVERY admin page and EVERY admin server action.
 export async function requireAdmin() {
-  const token = cookies().get(COOKIE)?.value;
-  if (!(await verifyToken(token))) redirect("/admin/login");
+  if (!(await isAdmin())) redirect(adminHref("/login"));
 }

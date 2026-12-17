@@ -4,7 +4,7 @@ import { breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import InquiryForm from "@/components/InquiryForm";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // cached for 60 s, refreshed when you save in admin
 export const metadata: Metadata = {
   title: "Become a reseller",
   description: "Sell QVORZ hair oils in your city or online. Send your details and we will email you wholesale prices and terms.",
@@ -18,7 +18,7 @@ export default async function Reseller() {
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Become a reseller", path: "/reseller" }])} />
       <h1 className="text-4xl font-semibold tracking-tight">{s["reseller.title"]}</h1>
       <p className="mt-4 text-lg leading-relaxed text-ink/80">{s["reseller.body"]}</p>
-      <div className="mt-8 rounded-md border border-ink/10 bg-white p-6">
+      <div className="mt-8 rounded-md border border-ink/10 bg-card p-6">
         <InquiryForm kind="RESELLER" />
       </div>
     </div>

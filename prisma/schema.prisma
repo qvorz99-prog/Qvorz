@@ -76,3 +76,38 @@ model Inquiry {
   handled   Boolean  @default(false)
   createdAt DateTime @default(now())
 }
+
+// Login lockout and public-form rate limits. Safe to add: new tables only.
+model RateLimit {
+  key         String    @id
+  count       Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
+}
+
+// Server-side admin sessions. Only a hash of the session id is stored.
+model AdminSession {
+  id        String   @id
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// Admin alerts (new order, message, receipt) and browser push subscriptions.
+model Notification {
+  id        Int      @id @default(autoincrement())
+  kind      String
+  title     String
+  body      String   @default("")
+  link      String   @default("")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([read, createdAt])
+}
+
+model PushSub {
+  endpoint  String   @id
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}

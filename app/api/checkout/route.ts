@@ -1,21 +1,31 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import type { Order } from "@prisma/client";
+import { headers } from "next/headers";
 import { put } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
-import { DELIVERY } from "@/lib/format";
+import { DELIVERY, money } from "@/lib/format";
 import { EMAIL_RE, domainCanReceiveMail } from "@/lib/email";
 import { getSettings } from "@/lib/settings";
-import { isWallet, wallets } from "@/lib/pay";
+import { isWallet, methodLabel, wallets } from "@/lib/pay";
+import { clean } from "@/lib/sanitize";
+import { notify } from "@/lib/notify";
+import { allow, clientIp } from "@/lib/ratelimit";
+import { randomName, readImage } from "@/lib/upload";
 
 export const runtime = "nodejs";
 
-const MAX_RECEIPT = 3.5 * 1024 * 1024;
+const MAX_RECEIPT = 4 * 1024 * 1024; // Vercel allows ~4.5 MB per request
 
 function bad(error: string, field?: string, status = 400) {
   return NextResponse.json({ error, field }, { status });
 }
 
 export async function POST(req: Request) {
+  const ip = clientIp(headers());
+  if (!(await allow(`order:${ip}`, 10, 60 * 60 * 1000))) {
+    return bad("Too many orders from this connection. Please try again later.", undefined, 429);
+  }
   let body: any;
   let receipt: File | null = null;
   try {
@@ -28,14 +38,14 @@ export async function POST(req: Request) {
   }
 
   const c = body?.customer ?? {};
-  const name = String(c.name ?? "").trim();
-  const email = String(c.email ?? "").trim().toLowerCase();
-  const phone = String(c.phone ?? "").trim();
-  const address = String(c.address ?? "").trim();
-  const city = String(c.city ?? "").trim();
-  const notes = String(c.notes ?? "").trim().slice(0, 500);
+  const name = clean(c.name, 100);
+  const email = clean(c.email, 200).toLowerCase();
+  const phone = clean(c.phone, 30);
+  const address = clean(c.address, 300);
+  const city = clean(c.city, 80);
+  const notes = clean(c.notes, 500);
   const method: string = ["COD", "JAZZCASH", "EASYPAISA"].includes(body?.method) ? body.method : "COD";
-  const paymentRef = String(body?.paymentRef ?? "").trim().slice(0, 60);
+  const paymentRef = clean(body?.paymentRef, 60);
 
   if (name.length < 2) return bad("Please enter your full name", "name");
   if (!EMAIL_RE.test(email)) return bad("Enter a valid email address", "email");
@@ -47,12 +57,14 @@ export async function POST(req: Request) {
     return bad("This email domain doesn't look real. Please check the spelling.", "email");
   }
 
+  let img: Awaited<ReturnType<typeof readImage>> | null = null;
   if (isWallet(method)) {
     const s = await getSettings();
     if (!wallets(s).some((w) => w.id === method)) return bad("This payment method is not available right now.");
     if (!receipt) return bad("Please upload a screenshot of your payment receipt.", "receipt");
-    if (!receipt.type.startsWith("image/")) return bad("The receipt must be an image.", "receipt");
-    if (receipt.size > MAX_RECEIPT) return bad("The receipt image is too large. Upload a screenshot instead.", "receipt");
+    const checked = await readImage(receipt, MAX_RECEIPT);
+    if ("error" in checked) return bad(checked.error, "receipt");
+    img = checked;
     if (!process.env.BLOB_READ_WRITE_TOKEN) return bad("Receipt upload is not set up yet. Please choose cash on delivery.", undefined, 500);
   }
 
@@ -61,9 +73,10 @@ export async function POST(req: Request) {
 
   // trust nothing from the browser except product id + quantity
   const wanted = new Map<string, number>();
+  if (reqItems.length > 30) return bad("Invalid cart");
   for (const it of reqItems) {
-    const qty = Math.floor(Number(it.qty));
-    if (!it.id || !(qty > 0)) return bad("Invalid cart");
+    const qty = Math.floor(Number(it?.qty));
+    if (!it?.id || typeof it.id !== "string" || !(qty > 0) || qty > 50) return bad("Invalid cart");
     wanted.set(it.id, (wanted.get(it.id) ?? 0) + qty);
   }
 
@@ -85,9 +98,9 @@ export async function POST(req: Request) {
   const total = subtotal + DELIVERY;
 
   let receiptUrl = "";
-  if (isWallet(method) && receipt) {
+  if (isWallet(method) && img && !("error" in img)) {
     try {
-      const blob = await put("receipts/receipt.jpg", receipt, { access: "public", addRandomSuffix: true });
+      const blob = await put(randomName("receipts", img.ext), img.buf, { access: "public", contentType: img.mime, addRandomSuffix: false });
       receiptUrl = blob.url;
     } catch (e) {
       console.error("Receipt upload failed:", e);
@@ -126,5 +139,14 @@ export async function POST(req: Request) {
     return bad("Could not place the order. Please try again.", undefined, 500);
   }
 
-  return NextResponse.json({ url: `/order/${order.token}` });
+  revalidatePath("/", "layout"); // stock changed
+  await notify({
+    kind: "ORDER",
+    title: `New order #${order.id + 1000}`,
+    body: `${name}, ${city} · ${money(total)} · ${methodLabel(method)}${receiptUrl ? " · receipt attached" : ""}`,
+    link: `/orders/${order.id}`,
+  });
+  const low = await prisma.product.findMany({ where: { id: { in: lines.map((l) => l.p.id) }, stock: { lte: 3 } }, select: { name: true, stock: true } });
+  for (const p of low) await notify({ kind: "STOCK", title: `Low stock: ${p.name}`, body: p.stock === 0 ? "Sold out" : `Only ${p.stock} left`, link: "/products" });
+  return NextResponse.json({ url: `/order/${order.token}?placed=1` });
 }

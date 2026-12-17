@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/track";
 import { useCart } from "./CartProvider";
 import Bottle from "./Bottle";
 import { DELIVERY, money } from "@/lib/format";
@@ -29,6 +30,14 @@ export default function CheckoutForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (ready && items.length > 0 && !started.current) {
+      started.current = true;
+      setTimeout(() => track("InitiateCheckout", items.map((i) => ({ id: i.id, name: i.name, price: i.price, qty: i.qty }))), 1200);
+    }
+  }, [ready, items]);
 
   const total = subtotal + DELIVERY;
   const wallet = wallets.find((w) => w.id === method);
@@ -187,7 +196,7 @@ export default function CheckoutForm({
                 value={val}
                 checked={method === val}
                 onChange={() => setMethod(val)}
-                className="mt-1 h-4 w-4 accent-[#1E5A43]"
+                className="mt-1 h-4 w-4 accent-forest"
               />
               <span>
                 <span className="block font-semibold">{title}</span>
@@ -197,7 +206,7 @@ export default function CheckoutForm({
           ))}
 
           {wallet && (
-            <div className="space-y-5 rounded-md border-2 border-forest bg-white p-5">
+            <div className="space-y-5 rounded-md border-2 border-forest bg-card p-5">
               <div>
                 <p className="text-sm text-clay">Send <b className="text-ink">{money(total)}</b> to this {wallet.label} account:</p>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -236,7 +245,7 @@ export default function CheckoutForm({
       </div>
 
       <aside className="lg:col-span-5">
-        <div className="rounded-md border border-ink/15 bg-white p-5 lg:sticky lg:top-28">
+        <div className="rounded-md border border-ink/15 bg-card p-5 lg:sticky lg:top-28">
           <h2 className="text-xl font-semibold">Your order</h2>
           <ul className="mt-4 divide-y divide-ink/10">
             {items.map((i) => (
@@ -244,7 +253,7 @@ export default function CheckoutForm({
                 <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded bg-bone">
                   {i.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={i.image} alt="" className="h-full w-full object-cover" />
+                    <img src={i.image} alt={`${i.name} hair oil`} className="h-full w-full object-cover" />
                   ) : (
                     <Bottle className="h-12" />
                   )}

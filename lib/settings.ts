@@ -14,7 +14,7 @@ export const SETTING_DEFS: SettingDef[] = [
 
   // Hero
   { key: "hero.eyebrow", group: "Homepage hero", label: "Small line above heading", value: "Hair oil in Pakistan" },
-  { key: "hero.title", group: "Homepage hero", label: "Main heading (new line = line break)", value: "Small-batch hair oil,\ndelivered across Pakistan.", long: true },
+  { key: "hero.title", group: "Homepage hero", label: "Main heading (new line = line break)", value: "Best Hair Oil in Pakistan by QVORZ", long: true },
   { key: "hero.subtitle", group: "Homepage hero", label: "Sub text", value: "Natural hair oils with no mineral oil. Cash on delivery and flat delivery to Lahore, Karachi, Islamabad and every other city in Pakistan.", long: true },
   { key: "hero.cta", group: "Homepage hero", label: "Primary button", value: "Shop the oils" },
   { key: "hero.cta2", group: "Homepage hero", label: "Secondary link", value: "Hair oil guides" },
@@ -24,8 +24,8 @@ export const SETTING_DEFS: SettingDef[] = [
 
   // Shop
   { key: "shop.eyebrow", group: "Products section", label: "Small line", value: "The shelf" },
-  { key: "shop.title", group: "Products section", label: "Heading", value: "Hair oils" },
-  { key: "shop.subtitle", group: "Products section", label: "Sub text", value: "Pick the one that suits your hair.", long: true },
+  { key: "shop.title", group: "Products section", label: "Heading", value: "Best Hair Oil for Hair Fall in Pakistan" },
+  { key: "shop.subtitle", group: "Products section", label: "Sub text", value: "Hair fall is one of the most common hair worries. Oil cannot treat medical hair loss, but a nourishing oil massaged into the scalp keeps hair supple and helps reduce breakage.", long: true },
 
   // Promise
   { key: "promise.title", group: "Promise section", label: "Heading", value: "What goes in the bottle" },
@@ -64,6 +64,17 @@ export const SETTING_DEFS: SettingDef[] = [
   // Delivery
   { key: "delivery.eta", group: "Delivery", label: "Delivery time shown to customers", value: "3 to 5 working days" },
   { key: "whatsapp.message", group: "Delivery", label: "Pre-filled message when a customer taps the WhatsApp button", value: "Assalam o Alaikum, I have a question about QVORZ hair oil.", long: true },
+
+  // Courier slip
+  { key: "slip.from", group: "Courier slip (printed)", label: "Sender details printed on the slip (name, address, phone)", value: "QVORZ\nPakistan", long: true },
+  { key: "slip.note", group: "Courier slip (printed)", label: "Line at the bottom of the slip", value: "Handle with care. Thank you for ordering from QVORZ." },
+
+  // Ads and tracking
+  { key: "track.meta", group: "Ads & tracking", label: "Meta (Facebook + Instagram) Pixel ID, digits only. Empty = off", value: "" },
+  { key: "track.tiktok", group: "Ads & tracking", label: "TikTok Pixel ID. Empty = off", value: "" },
+  { key: "track.ga4", group: "Ads & tracking", label: "Google Analytics 4 ID, like G-XXXXXXXXXX. Empty = off", value: "" },
+  { key: "track.gads", group: "Ads & tracking", label: "Google Ads ID, like AW-123456789. Empty = off", value: "" },
+  { key: "track.gads.label", group: "Ads & tracking", label: "Google Ads purchase conversion label (the part after the slash in AW-123456789/abcDEF)", value: "" },
 
   // Footer
   { key: "footer.blurb", group: "Footer & contact", label: "Footer line", value: "Hair oil for people who take their roots seriously.", long: true },

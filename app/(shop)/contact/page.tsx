@@ -4,7 +4,7 @@ import { breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import InquiryForm from "@/components/InquiryForm";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // cached for 60 s, refreshed when you save in admin
 export const metadata: Metadata = {
   title: "Contact us",
   description: "Contact QVORZ about an order, a hair oil or delivery in Pakistan.",
@@ -27,7 +27,7 @@ export default async function Contact() {
         {s["contact.address"] && <li className="whitespace-pre-line">{s["contact.address"]}</li>}
       </ul>
 
-      <div className="mt-8 rounded-md border border-ink/10 bg-white p-6">
+      <div className="mt-8 rounded-md border border-ink/10 bg-card p-6">
         <InquiryForm kind="CONTACT" />
       </div>
     </div>

@@ -19,3 +19,8 @@ export async function cancelOrder(id: number) {
 
 export const ORDER_STATUSES = ["NEW", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
 export const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED"] as const;
+
+// Cash the courier must collect at the door. Zero when the order is already paid.
+export function codAmount(o: { paymentStatus: string; total: number }) {
+  return o.paymentStatus === "PAID" ? 0 : o.total;
+}

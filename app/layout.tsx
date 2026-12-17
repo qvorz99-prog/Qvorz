@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Assistant } from "next/font/google";
 import "./globals.css";
 import { SITE_URL } from "@/lib/seo";
 
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const sans = Assistant({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 const TITLE = "QVORZ | Natural Hair Oil in Pakistan";
 const DESC =
@@ -29,9 +29,14 @@ export const metadata: Metadata = {
   other: { "geo.region": "PK", "geo.placename": "Pakistan" },
 };
 
+const THEME_INIT = `try{var t=localStorage.getItem("qvorz-theme");var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;if(d)document.documentElement.classList.add("dark")}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-PK" className={sans.variable}>
+    <html lang="en-PK" className={sans.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

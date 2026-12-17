@@ -8,9 +8,13 @@ export default function TrackForm() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if (!String(fd.get("order") || "").trim() || !String(fd.get("phone") || "").trim()) {
+      setError("Please enter your order number and phone number.");
+      return;
+    }
     setBusy(true);
     setError("");
-    const fd = new FormData(e.currentTarget);
     const res = await fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -26,7 +30,7 @@ export default function TrackForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} noValidate className="space-y-5">
       <div>
         <label className="label" htmlFor="t-order">Order number</label>
         <input id="t-order" name="order" inputMode="numeric" placeholder="e.g. 1001" className="field" required />

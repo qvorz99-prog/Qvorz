@@ -1,21 +1,15 @@
-// Works in both the Edge runtime (middleware) and Node (route handlers).
+// Edge-safe session cookie helpers (used by middleware and Node code).
+// The cookie holds "<random session id>.<HMAC>". Middleware only checks the signature;
+// requireAdmin() (lib/admin.ts) also checks the session row in the database.
 export const COOKIE = "qv_admin";
-const WEEK = 1000 * 60 * 60 * 24 * 7;
+export const SESSION_MAX_AGE = 60 * 60 * 8; // 8 hours
 const enc = new TextEncoder();
 
 async function hmac(msg: string) {
   const secret = process.env.SESSION_SECRET || "";
-  const key = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(msg));
-  return Array.from(new Uint8Array(sig))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function safeEqual(a: string, b: string) {
@@ -25,24 +19,16 @@ function safeEqual(a: string, b: string) {
   return r === 0;
 }
 
-export async function createToken() {
-  const exp = Date.now() + WEEK;
-  return `${exp}.${await hmac(`qvorz-admin|${exp}`)}`;
+const secretOk = () => (process.env.SESSION_SECRET || "").length >= 16;
+
+export async function signSid(sid: string) {
+  return `${sid}.${await hmac(`qvorz-session|${sid}`)}`;
 }
 
-export async function verifyToken(token?: string | null) {
-  if (!token || !process.env.SESSION_SECRET) return false;
-  const [exp, sig] = token.split(".");
-  if (!exp || !sig) return false;
-  if (Number(exp) < Date.now()) return false;
-  return safeEqual(sig, await hmac(`qvorz-admin|${exp}`));
+// Returns the session id when the cookie signature is valid, otherwise null.
+export async function readSid(cookie?: string | null): Promise<string | null> {
+  if (!cookie || !secretOk()) return null;
+  const [sid, sig] = cookie.split(".");
+  if (!sid || !sig || !/^[a-f0-9]{64}$/.test(sid)) return null;
+  return safeEqual(sig, await hmac(`qvorz-session|${sid}`)) ? sid : null;
 }
-
-export function checkCredentials(user: string, pass: string) {
-  const u = process.env.ADMIN_USER;
-  const p = process.env.ADMIN_PASS;
-  if (!u || !p) return false;
-  return safeEqual(user, u) && safeEqual(pass, p);
-}
-
-export const SESSION_MAX_AGE = WEEK / 1000;

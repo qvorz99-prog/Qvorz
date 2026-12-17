@@ -3,17 +3,18 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { DELIVERY, money, parseImages } from "@/lib/format";
-import { concernGuides, cityGuides } from "@/lib/guides";
+import { cityGuides } from "@/lib/guides";
 import { homeFaqs } from "@/lib/faqs";
 import { faqJsonLd, orgJsonLd, websiteJsonLd, abs } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import ProductCard from "@/components/ProductCard";
+import Reveal from "@/components/Reveal";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // cached for 60 s, refreshed when you save in admin
 
 export const metadata: Metadata = {
-  title: { absolute: "QVORZ | Natural Hair Oil in Pakistan, Delivered Nationwide" },
-  description: `Shop QVORZ hair oils online in Pakistan. Small-batch, no mineral oil. Cash on delivery and flat ${money(DELIVERY)} delivery to Lahore, Karachi, Islamabad and all cities.`,
+  title: { absolute: "Hair Oil in Pakistan | Hair Fall, Shiny and Silky Hair Oil | QVORZ" },
+  description: `Shop hair oil in Pakistan for hair fall, shine and smooth, silky hair. QVORZ small-batch oils, no mineral oil, cash on delivery, JazzCash and Easypaisa, flat ${money(DELIVERY)} delivery to Lahore, Karachi, Islamabad and all cities.`,
   alternates: { canonical: "/" },
 };
 
@@ -44,25 +45,25 @@ export default async function Home() {
       <JsonLd data={[orgJsonLd(s["contact.instagram"] || undefined), websiteJsonLd(), itemList, faqJsonLd(faqs)]} />
 
       {/* HERO */}
-      <section className="bg-forest text-paper">
+      <section className="overflow-hidden bg-[#12281C] text-white dark:border-b dark:border-white/15">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-5 py-12 text-center md:flex-row md:justify-between md:px-6 md:py-16 md:text-left">
           <div className="md:max-w-xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-paper/70">{s["hero.eyebrow"]}</p>
-            <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl">
+            <p className="animate-rise text-xs font-semibold uppercase tracking-[0.2em] text-white/70">{s["hero.eyebrow"]}</p>
+            <h1 className="mt-3 animate-rise text-4xl font-semibold leading-[1.1] md:text-5xl" style={{ animationDelay: "120ms" }}>
               {titleLines.map((line, i) => (
                 <span key={i} className="block">{line}</span>
               ))}
             </h1>
-            <p className="mt-4 text-base leading-relaxed text-paper/80">{s["hero.subtitle"]}</p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-4 md:justify-start">
-              <Link href="#shop" className="inline-flex rounded-full bg-paper px-7 py-3 text-sm font-bold text-forest transition hover:bg-bone">
+            <p className="mt-4 animate-rise text-base leading-relaxed text-white/80" style={{ animationDelay: "260ms" }}>{s["hero.subtitle"]}</p>
+            <div className="mt-6 flex animate-rise flex-wrap items-center justify-center gap-4 md:justify-start" style={{ animationDelay: "400ms" }}>
+              <Link href="#shop" className="inline-flex bg-white px-7 py-3 text-sm font-medium tracking-[0.1em] text-black transition hover:-translate-y-0.5 hover:bg-white/85 active:scale-[.98]">
                 {s["hero.cta"]}
               </Link>
-              <Link href="/guides" className="text-sm font-semibold underline underline-offset-4">{s["hero.cta2"]}</Link>
+              <Link href="/guides" className="text-sm font-semibold underline underline-offset-4 transition hover:opacity-70">{s["hero.cta2"]}</Link>
             </div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-mark-light.png" alt="QVORZ hair oil bottle logo" className="h-32 w-auto opacity-95 md:h-56" />
+          <img src="/logo-mark-light.png" alt="QVORZ hair oil bottle logo" className="h-32 w-auto animate-float md:h-56" />
         </div>
       </section>
 
@@ -71,51 +72,47 @@ export default async function Home() {
         <ul className="mx-auto grid max-w-5xl grid-cols-3 divide-x divide-ink/10 px-2 py-4 text-center text-[11px] font-semibold leading-tight sm:text-sm">
           <li className="px-2">Cash on delivery</li>
           <li className="px-2">{money(DELIVERY)} flat delivery</li>
-          <li className="px-2">Delivery across Pakistan</li>
+          <li className="px-2">JazzCash &middot; Easypaisa</li>
         </ul>
       </section>
 
-      {/* SHOP BY CONCERN */}
-      <section className="mx-auto max-w-5xl px-4 pt-12 md:px-6">
-        <h2 className="text-center text-2xl font-semibold tracking-tight">Find the right hair oil</h2>
-        <ul className="mt-5 grid grid-cols-2 gap-3">
-          {concernGuides().map((g) => (
-            <li key={g.slug}>
-              <Link href={`/guides/${g.slug}`} className="flex h-full items-center justify-between gap-2 rounded-md bg-bone px-4 py-4 text-sm font-semibold leading-snug transition hover:bg-forest hover:text-paper">
-                {g.label.replace("Best hair oil for ", "")}
-                <span aria-hidden>›</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* PRODUCTS */}
+      {/* PRODUCTS: the H2 is the main search topic */}
       <section id="shop" className="mx-auto max-w-5xl scroll-mt-28 px-4 pt-14 md:px-6">
-        <div className="text-center">
+        <Reveal className="text-center">
           <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">{s["shop.title"]}</h2>
-          <p className="mt-1 text-sm text-clay">{s["shop.subtitle"]}</p>
-        </div>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-clay">{s["shop.subtitle"]}</p>
+          <p className="mt-2 text-sm">
+            <Link href="/guides/best-hair-oil-for-hair-fall" className="underline underline-offset-4 transition hover:opacity-70">Read the hair fall guide</Link>
+          </p>
+        </Reveal>
         {products.length === 0 ? (
           <div className="mt-8 border-2 border-dashed border-ink/30 p-12 text-center">
             <p className="text-xl font-semibold">No products yet.</p>
             <p className="mt-2 text-sm text-clay">Add your first oil from the admin dashboard and it will appear here.</p>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-2 gap-3 md:gap-5">
+          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-5">
             {products.map((p, i) => (
-              <ProductCard key={p.id} p={p} index={i} />
+              <Reveal key={p.id} delay={(i % 2) * 90}>
+                <ProductCard p={p} index={i} />
+              </Reveal>
             ))}
           </div>
         )}
       </section>
 
-      {/* MARQUEE WORDS */}
+      {/* MOVING WORDS */}
       {marquee.length > 0 && (
-        <section className="mx-auto mt-14 max-w-5xl px-4 md:px-6">
-          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 border-y border-ink/15 py-5 text-sm font-semibold text-forest">
-            {marquee.map((w) => (<li key={w}>{w}</li>))}
-          </ul>
+        <section className="group mt-14 overflow-hidden border-y border-ink/15 py-5" aria-label={marquee.join(", ")}>
+          <div className="flex w-max animate-marquee text-sm font-semibold uppercase tracking-[0.18em] group-hover:[animation-play-state:paused]" aria-hidden>
+            {[0, 1, 2, 3].map((n) => (
+              <div key={n} className="flex shrink-0">
+                {marquee.map((w) => (
+                  <span key={`${n}-${w}`} className="px-8">{w}</span>
+                ))}
+              </div>
+            ))}
+          </div>
         </section>
       )}
 
@@ -124,10 +121,12 @@ export default async function Home() {
         <h2 className="text-center text-2xl font-semibold tracking-tight">{s["promise.title"]}</h2>
         <div className="mt-6 grid gap-3 md:grid-cols-3">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="rounded-md border border-ink/10 bg-white p-5">
-              <h3 className="font-semibold text-forest">{s[`promise.${n}.title`]}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink/70">{s[`promise.${n}.body`]}</p>
-            </div>
+            <Reveal key={n} delay={n * 110}>
+              <div className="h-full rounded-md border border-ink/10 bg-card p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+                <h3 className="font-semibold">{s[`promise.${n}.title`]}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink/70">{s[`promise.${n}.body`]}</p>
+              </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -152,8 +151,8 @@ export default async function Home() {
       </section>
 
       {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-5 pt-14 md:px-6">
-        <h2 className="text-center text-2xl font-semibold tracking-tight">Questions about hair oil and delivery</h2>
+      <Reveal className="mx-auto max-w-3xl px-5 pt-14 md:px-6">
+        <h2 className="text-center text-2xl font-semibold tracking-tight">Hair oil questions: shine, silky hair, rosemary, dandruff and delivery</h2>
         <div className="mt-5 divide-y divide-ink/15 border-y border-ink/15">
           {faqs.map((f) => (
             <details key={f.q} className="py-4">
@@ -162,7 +161,8 @@ export default async function Home() {
             </details>
           ))}
         </div>
-      </section>
+        <p className="mt-4 text-center text-sm"><Link href="/faq" className="underline underline-offset-4">See all questions and answers</Link></p>
+      </Reveal>
 
       {/* CITIES */}
       <section className="mx-auto max-w-5xl px-5 pt-10 md:px-6">

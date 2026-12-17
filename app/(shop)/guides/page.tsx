@@ -6,7 +6,7 @@ import JsonLd from "@/components/JsonLd";
 
 export const metadata: Metadata = {
   title: { absolute: "Hair Oil Guides for Pakistan | QVORZ" },
-  description: "Plain-English guides to choosing a hair oil in Pakistan: hair fall, dandruff, shine, growth and dry hair, plus delivery to Lahore, Karachi and Islamabad.",
+  description: "Plain-English guides to choosing a hair oil in Pakistan: hair fall, dandruff, shine, smooth and silky hair, rosemary and onion oil, growth and dry hair, plus delivery to Lahore, Karachi and Islamabad.",
   alternates: { canonical: "/guides" },
 };
 

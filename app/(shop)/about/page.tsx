@@ -3,7 +3,7 @@ import { getSettings } from "@/lib/settings";
 import { breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // cached for 60 s, refreshed when you save in admin
 export const metadata: Metadata = {
   title: "About us",
   description: "About QVORZ, a Pakistani hair oil brand delivering small-batch hair oils across Pakistan.",
