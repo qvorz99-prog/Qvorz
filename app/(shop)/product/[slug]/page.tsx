@@ -9,6 +9,7 @@ import BuyBox from "@/components/BuyBox";
 import ProductCard from "@/components/ProductCard";
 import JsonLd from "@/components/JsonLd";
 import TrackEvent from "@/components/TrackEvent";
+import { defaultVariant, vOk } from "@/lib/variants";
 import { abs, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo";
 import { productFaqs } from "@/lib/faqs";
 import { concernGuides, cityGuides } from "@/lib/guides";
@@ -21,8 +22,8 @@ type Props = { params: { slug: string } };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await prisma.product.findUnique({ where: { slug: params.slug } });
   if (!p || !p.active) return {};
-  const title = `${p.name}${p.size ? " " + p.size : ""} Hair Oil in Pakistan`;
-  const desc = (p.about || p.tagline || `${p.name} hair oil from QVORZ.`).slice(0, 155);
+  const title = p.seoTitle || `${p.name}${p.size ? " " + p.size : ""} Hair Oil in Pakistan`;
+  const desc = (p.seoDescription || p.about || p.tagline || `${p.name} hair oil from QVORZ.`).slice(0, 160);
   const img = parseImages(p.images)[0];
   return {
     title,
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const [p, s] = await Promise.all([
-    prisma.product.findUnique({ where: { slug: params.slug } }),
+    prisma.product.findUnique({ where: { slug: params.slug }, include: { variants: { orderBy: { position: "asc" } } } }),
     getSettings(),
   ]);
   if (!p || !p.active) notFound();
@@ -43,13 +44,16 @@ export default async function ProductPage({ params }: Props) {
     where: { active: true, NOT: { id: p.id } },
     take: 3,
     orderBy: { createdAt: "asc" },
+    include: { _count: { select: { variants: true } } },
   });
 
   const images = parseImages(p.images);
   const off = discountPct(p.price, p.oldPrice);
   const ok = isAvailable(p);
   const low = ok && p.stock <= 5;
-  const faqs = productFaqs(p, s["delivery.eta"]);
+  const vs = p.variants;
+  const dv = defaultVariant(vs);
+  const faqs = productFaqs(p, s["delivery.eta"], vs);
 
   const productLd = {
     "@context": "https://schema.org",
@@ -61,25 +65,26 @@ export default async function ProductPage({ params }: Props) {
     brand: { "@type": "Brand", name: "QVORZ" },
     category: "Hair oil",
     url: abs(`/product/${p.slug}`),
-    offers: {
+    offers: (vs.length ? vs : [null]).map((v) => ({
       "@type": "Offer",
+      ...(v ? { name: `${p.name} ${v.label}`, sku: v.id } : {}),
       url: abs(`/product/${p.slug}`),
       priceCurrency: CURRENCY,
-      price: p.price,
+      price: v ? v.price : p.price,
       itemCondition: "https://schema.org/NewCondition",
-      availability: ok ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      availability: (v ? vOk(v) : ok) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       seller: { "@id": abs("/#org") },
       shippingDetails: {
         "@type": "OfferShippingDetails",
         shippingRate: { "@type": "MonetaryAmount", value: DELIVERY, currency: CURRENCY },
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
       },
-    },
+    })),
   };
 
   return (
     <>
-      <TrackEvent event="ViewContent" items={[{ id: p.id, name: p.name, price: p.price, qty: 1 }]} />
+      <TrackEvent event="ViewContent" items={[{ id: p.id, name: p.name, price: dv ? dv.price : p.price, qty: 1 }]} />
       <JsonLd
         data={[
           productLd,
@@ -107,6 +112,7 @@ export default async function ProductPage({ params }: Props) {
           <h1 className="mt-2 text-4xl font-normal leading-tight md:text-5xl">{p.name} hair oil</h1>
           {p.tagline && <p className="mt-2 text-lg text-clay">{p.tagline}</p>}
 
+          {vs.length === 0 && (<>
           <div className="mt-8 flex flex-wrap items-baseline gap-3 tabular-nums">
             <span className="text-4xl font-semibold">{money(p.price)}</span>
             {p.oldPrice && p.oldPrice > p.price && (
@@ -132,6 +138,7 @@ export default async function ProductPage({ params }: Props) {
             />
             {!ok ? "Out of stock" : low ? `Only ${p.stock} left` : "In stock"}
           </p>
+          </>)}
 
           <BuyBox
             p={{
@@ -143,6 +150,8 @@ export default async function ProductPage({ params }: Props) {
               image: images[0] ?? null,
               max: ok ? p.stock : 0,
             }}
+            variants={vs.map((v) => ({ id: v.id, label: v.label, price: v.price, oldPrice: v.oldPrice, stock: v.stock, inStock: v.inStock }))}
+            defaultVariantId={dv?.id}
             buyLabel={s["buy.label"]}
             cartLabel={s["cart.label"]}
           />

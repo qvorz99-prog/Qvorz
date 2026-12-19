@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
 import { adminHref } from "@/lib/adminpath";
 import { slugify } from "@/lib/format";
+import { summary } from "@/lib/variants";
 import { randomName, readImage } from "@/lib/upload";
 import { SETTING_DEFS } from "@/lib/settings";
 import { ORDER_STATUSES, PAYMENT_STATUSES, cancelOrder } from "@/lib/orders";
@@ -25,9 +26,32 @@ export async function saveProduct(formData: FormData): Promise<void> {
   const name = String(formData.get("name") || "").trim();
   if (!name) throw new Error("Product name is required");
 
-  const price = Math.max(0, int(formData.get("price")));
+  let price = Math.max(0, int(formData.get("price")));
   const oldRaw = String(formData.get("oldPrice") || "").trim();
-  const oldPrice = oldRaw ? Math.max(0, int(oldRaw)) : null;
+  let oldPrice = oldRaw ? Math.max(0, int(oldRaw)) : null;
+
+  // sizes: rows v_label[], v_price[], v_old[], v_stock[], v_in[] (row index), v_id[] (existing ones)
+  const vIds = formData.getAll("v_id").map(String);
+  const vLabels = formData.getAll("v_label").map((x) => String(x).trim().slice(0, 40));
+  const vPrices = formData.getAll("v_price");
+  const vOlds = formData.getAll("v_old");
+  const vStocks = formData.getAll("v_stock");
+  const vIn = new Set(formData.getAll("v_in").map(String));
+  const sizes = vLabels
+    .map((label, i) => ({
+      id: vIds[i] || "",
+      label,
+      price: Math.max(0, int(vPrices[i])),
+      oldPrice: String(vOlds[i] || "").trim() ? Math.max(0, int(vOlds[i])) : null,
+      stock: Math.max(0, int(vStocks[i])),
+      inStock: vIn.has(String(i)),
+      position: i,
+    }))
+    .filter((v) => v.label)
+    .slice(0, 12);
+  if (sizes.some((v) => v.price <= 0)) throw new Error("Every size needs a price");
+  if (!sizes.length && price <= 0) throw new Error("Please enter a price");
+  if (new Set(sizes.map((v) => v.label.toLowerCase())).size !== sizes.length) throw new Error("Two sizes have the same name");
 
   // photos: keep the ticked old ones + upload the new ones to Vercel Blob
   const keep = formData.getAll("keep").map(String).filter((u) => /^https?:\/\//.test(u));
@@ -54,24 +78,38 @@ export async function saveProduct(formData: FormData): Promise<void> {
     slug = `${base}-${n}`;
   }
 
+  const sum = sizes.length ? summary(sizes) : null;
+  if (sum) { price = sum.price; oldPrice = sum.oldPrice; }
+
   const data = {
     slug,
     name,
     tagline: String(formData.get("tagline") || "").trim(),
     about: String(formData.get("about") || "").trim(),
     description: String(formData.get("description") || "").trim(),
-    size: String(formData.get("size") || "").trim(),
+    seoTitle: String(formData.get("seoTitle") || "").trim().slice(0, 70),
+    seoDescription: String(formData.get("seoDescription") || "").trim().slice(0, 170),
+    size: sum ? sum.size : String(formData.get("size") || "").trim(),
     price,
     oldPrice,
-    inStock: formData.get("inStock") === "on",
-    stock: Math.max(0, int(formData.get("stock"))),
+    inStock: sum ? sum.inStock : formData.get("inStock") === "on",
+    stock: sum ? sum.stock : Math.max(0, int(formData.get("stock"))),
     images: [...keep, ...added].join("\n"),
     active: formData.get("active") === "on",
     featured: formData.get("featured") === "on",
   };
 
-  if (id) await prisma.product.update({ where: { id }, data });
-  else await prisma.product.create({ data });
+  const saved = id ? await prisma.product.update({ where: { id }, data }) : await prisma.product.create({ data });
+
+  // sync sizes: update the ones that exist, add new ones, delete the ones removed from the form
+  const keepIds = sizes.map((v) => v.id).filter(Boolean);
+  await prisma.variant.deleteMany({ where: { productId: saved.id, ...(keepIds.length ? { id: { notIn: keepIds } } : {}) } });
+  for (const v of sizes) {
+    const { id: vid, ...vd } = v;
+    const owned = vid ? await prisma.variant.findFirst({ where: { id: vid, productId: saved.id }, select: { id: true } }) : null;
+    if (owned) await prisma.variant.update({ where: { id: vid }, data: vd });
+    else await prisma.variant.create({ data: { ...vd, productId: saved.id } });
+  }
 
   revalidatePath("/", "layout");
   redirect(adminHref("/products"));
@@ -178,11 +216,16 @@ export async function resetTestData(formData: FormData): Promise<void> {
   } else {
     const items = await prisma.orderItem.findMany({
       where: { productId: { not: null }, order: { status: { not: "CANCELLED" } } },
-      select: { productId: true, qty: true },
+      select: { productId: true, variantId: true, qty: true },
     });
     const back = new Map<string, number>();
-    for (const i of items) back.set(i.productId!, (back.get(i.productId!) ?? 0) + i.qty);
+    const backV = new Map<string, number>();
+    for (const i of items) {
+      back.set(i.productId!, (back.get(i.productId!) ?? 0) + i.qty);
+      if (i.variantId) backV.set(i.variantId, (backV.get(i.variantId) ?? 0) + i.qty);
+    }
     for (const [id, qty] of back) await prisma.product.updateMany({ where: { id }, data: { stock: { increment: qty } } });
+    for (const [id, qty] of backV) await prisma.variant.updateMany({ where: { id }, data: { stock: { increment: qty } } });
   }
 
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "OrderItem", "Order", "Inquiry", "Notification", "RateLimit" RESTART IDENTITY CASCADE');

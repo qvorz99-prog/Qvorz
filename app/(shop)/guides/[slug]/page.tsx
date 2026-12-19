@@ -30,6 +30,7 @@ export default async function GuidePage({ params }: Props) {
     where: { active: true },
     orderBy: [{ featured: "desc" }, { createdAt: "asc" }],
     take: 8,
+    include: { _count: { select: { variants: true } } },
   });
   const related = relatedGuides(g.slug, 10);
 

@@ -5,12 +5,16 @@ import { ORDER_STATUSES, codAmount } from "@/lib/orders";
 import { methodLabel } from "@/lib/pay";
 import { getSettings } from "@/lib/settings";
 import PrintButton from "@/components/PrintButton";
+import Link from "next/link";
+import { adminHref } from "@/lib/adminpath";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 // Packing slip / courier slip. ?id=5 prints one order, ?status=CONFIRMED prints every order in that status.
-export default async function PrintSlips({ searchParams }: { searchParams: { id?: string; status?: string } }) {
+export default async function PrintSlips({ searchParams }: { searchParams: { id?: string; status?: string; size?: string } }) {
   await requireAdmin();
+  const size = searchParams.size === "a5" ? "a5" : searchParams.size === "58" ? "58" : "80";
   const id = Number(searchParams.id);
   const status = (ORDER_STATUSES as readonly string[]).includes(searchParams.status ?? "") ? searchParams.status : undefined;
   const [orders, s] = await Promise.all([
@@ -25,15 +29,65 @@ export default async function PrintSlips({ searchParams }: { searchParams: { id?
 
   return (
     <div className="min-h-screen bg-white px-4 py-6 text-black print:p-0">
-      <style>{`@media print{@page{size:A5;margin:8mm}body{background:#fff}.slip{break-after:page;border:none!important}.slip:last-child{break-after:auto}}`}</style>
+      <style>{size === "a5"
+        ? `@media print{@page{size:A5;margin:8mm}body{background:#fff}.slip{break-after:page;border:none!important}.slip:last-child{break-after:auto}}`
+        : `@media print{@page{margin:2mm}body{background:#fff}.slip{break-after:page}.slip:last-child{break-after:auto}}`}</style>
       <div className="mx-auto mb-6 flex max-w-xl flex-wrap items-center justify-between gap-3 print:hidden">
-        <p className="text-sm">{orders.length} slip{orders.length === 1 ? "" : "s"} ready. Pick &quot;Save as PDF&quot; or your printer.</p>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {([["80", "Receipt 80 mm"], ["58", "Receipt 58 mm"], ["a5", "A5 page"]] as const).map(([k, l]) => {
+            const q = searchParams.id ? `id=${searchParams.id}` : searchParams.status ? `status=${searchParams.status}` : "";
+            return (
+              <Link key={k} replace href={adminHref(`/print?${q}${q ? "&" : ""}size=${k}`)} className={`px-3 py-1.5 font-semibold ${size === k ? "bg-black text-white" : "border-2 border-black"}`}>{l}</Link>
+            );
+          })}
+        </div>
         <PrintButton label="Print" />
+        <p className="w-full text-xs">{orders.length} slip{orders.length === 1 ? "" : "s"}. In the print window choose your receipt printer, set margins to None and scale to 100%. No printer? Choose Save as PDF.</p>
       </div>
       {orders.length === 0 && <p className="text-center text-sm">No orders to print.</p>}
       {orders.map((o) => {
         const cod = codAmount(o);
         const pieces = o.items.reduce((n, i) => n + i.qty, 0);
+        if (size !== "a5") {
+          const w = size === "58" ? "54mm" : "76mm";
+          const host = SITE_URL.replace(/^https?:\/\//, "");
+          return (
+            <section key={o.id} className="slip mx-auto mb-8 bg-white text-black print:mb-0" style={{ width: w, fontSize: size === "58" ? 10 : 11.5, lineHeight: 1.35 }}>
+              <div className="py-1 text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/logo-word-dark.png" alt="QVORZ" className="mx-auto h-6 w-auto" />
+                <p className="mt-1 text-[0.85em]">{host}{s["contact.whatsapp"] ? ` | WA ${s["contact.whatsapp"]}` : ""}</p>
+              </div>
+              <hr className="my-1 border-t border-dashed border-black" />
+              <div className="flex justify-between font-bold"><span>Order #{o.id + 1000}</span><span>{fmtDate(o.createdAt)}</span></div>
+              <hr className="my-1 border-t border-dashed border-black" />
+              <p className="font-bold">{o.name}</p>
+              <p className="font-bold tabular-nums">{o.phone}</p>
+              <p>{o.address}</p>
+              <p className="font-bold">{o.city}</p>
+              <hr className="my-1 border-t border-dashed border-black" />
+              {o.items.map((i) => (
+                <div key={i.id} className="flex justify-between gap-2">
+                  <span>{i.qty} x {i.name}{i.size ? ` (${i.size})` : ""}</span>
+                  <span className="tabular-nums">{money(i.price * i.qty)}</span>
+                </div>
+              ))}
+              <hr className="my-1 border-t border-dashed border-black" />
+              <div className="flex justify-between"><span>Delivery</span><span className="tabular-nums">{money(o.delivery)}</span></div>
+              <div className="flex justify-between text-[1.15em] font-bold"><span>Total ({pieces})</span><span className="tabular-nums">{money(o.total)}</span></div>
+              <hr className="my-1 border-t border-dashed border-black" />
+              <p>Payment: {methodLabel(o.paymentMethod)} ({o.paymentStatus.toLowerCase()})</p>
+              {o.paymentRef && <p>Ref: {o.paymentRef}</p>}
+              <div className={`my-2 border-2 border-black py-1.5 text-center ${cod > 0 ? "bg-black text-white" : ""}`}>
+                {cod > 0 ? (<><p className="text-[0.85em] font-bold uppercase">Cash on delivery. Collect</p><p className="text-[1.6em] font-bold tabular-nums">{money(cod)}</p></>) : (<p className="font-bold">PAID. Do not collect cash.</p>)}
+              </div>
+              {(o.courier || o.trackingId) && <p className="text-center">{o.courier} {o.trackingId && `| ${o.trackingId}`}</p>}
+              {o.notes && <p className="mt-1">Note: {o.notes}</p>}
+              <p className="mt-2 text-center text-[0.9em]">{s["slip.note"]}</p>
+              <p className="pb-3 text-center text-[0.85em]">* * *</p>
+            </section>
+          );
+        }
         return (
           <section key={o.id} className="slip mx-auto mb-8 max-w-xl border-2 border-black p-6">
             <header className="flex items-start justify-between gap-4 border-b-2 border-black pb-3">

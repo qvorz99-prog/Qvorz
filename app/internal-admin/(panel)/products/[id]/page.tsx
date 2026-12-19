@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { parseImages } from "@/lib/format";
+import ProductPricing from "@/components/admin/ProductPricing";
 import { saveProduct } from "../../../actions";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function ProductEditor({ params }: { params: { id: string } }) {
   await requireAdmin();
   const isNew = params.id === "new";
-  const p = isNew ? null : await prisma.product.findUnique({ where: { id: params.id } });
+  const p = isNew ? null : await prisma.product.findUnique({ where: { id: params.id }, include: { variants: { orderBy: { position: "asc" } } } });
   if (!isNew && !p) notFound();
 
   const images = parseImages(p?.images);
@@ -24,60 +25,63 @@ export default async function ProductEditor({ params }: { params: { id: string }
       <form action={saveProduct} className="mt-10 space-y-8">
         {p && <input type="hidden" name="id" value={p.id} />}
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="name">Name</label>
-            <input id="name" name="name" required defaultValue={p?.name} className="field" />
-          </div>
-          <div>
-            <label className="label" htmlFor="size">Quantity / size (e.g. 100 ml)</label>
-            <input id="size" name="size" defaultValue={p?.size} placeholder="100 ml" className="field" />
-          </div>
+        <div>
+          <label className="label" htmlFor="name">Name</label>
+          <input id="name" name="name" required defaultValue={p?.name} className="field" />
         </div>
 
-        <div>
-          <label className="label" htmlFor="tagline">Short line under the name</label>
-          <input id="tagline" name="tagline" defaultValue={p?.tagline} className="field" />
-        </div>
-
-        <div>
-          <label className="label" htmlFor="about">About</label>
-          <textarea id="about" name="about" rows={3} defaultValue={p?.about} className="field resize-y" />
-        </div>
-        <div>
-          <label className="label" htmlFor="description">Description</label>
-          <textarea id="description" name="description" rows={6} defaultValue={p?.description} className="field resize-y" />
-        </div>
-
-        <div className="grid gap-6 sm:grid-cols-3">
-          <div>
-            <label className="label" htmlFor="price">Price (selling)</label>
-            <input id="price" name="price" type="number" min={0} required defaultValue={p?.price} className="field" />
-          </div>
-          <div>
-            <label className="label" htmlFor="oldPrice">Old price (cut)</label>
-            <input id="oldPrice" name="oldPrice" type="number" min={0} defaultValue={p?.oldPrice ?? ""} placeholder="optional" className="field" />
-          </div>
-          <div>
-            <label className="label" htmlFor="stock">Units in stock</label>
-            <input id="stock" name="stock" type="number" min={0} required defaultValue={p?.stock ?? 10} className="field" />
-          </div>
-        </div>
+        <ProductPricing
+          base={{ size: p?.size ?? "", price: p?.price ?? "", oldPrice: p?.oldPrice ?? "", stock: p?.stock ?? 10, inStock: p?.inStock ?? true }}
+          sizes={(p?.variants ?? []).map((v) => ({ id: v.id, label: v.label, price: v.price, oldPrice: v.oldPrice ?? "", stock: v.stock, inStock: v.inStock }))}
+        />
 
         <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold">
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="inStock" defaultChecked={p?.inStock ?? true} className="h-4 w-4 accent-[#14110F]" />
-            In stock (untick = Out of stock)
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" name="active" defaultChecked={p?.active ?? true} className="h-4 w-4 accent-[#14110F]" />
+            <input type="checkbox" name="active" defaultChecked={p?.active ?? true} className="h-4 w-4 accent-[#1F4D34]" />
             Visible on website
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="featured" defaultChecked={p?.featured ?? false} className="h-4 w-4 accent-[#14110F]" />
+            <input type="checkbox" name="featured" defaultChecked={p?.featured ?? false} className="h-4 w-4 accent-[#1F4D34]" />
             Show first
           </label>
         </div>
+
+        <details className="border-2 border-ink/30 p-4" open={!!(p?.about || p?.description || p?.tagline)}>
+          <summary className="cursor-pointer text-sm font-semibold">More details (optional)</summary>
+          <div className="mt-5 space-y-6">
+            <div>
+              <label className="label" htmlFor="tagline">Short line under the name</label>
+              <input id="tagline" name="tagline" defaultValue={p?.tagline} className="field" />
+            </div>
+            <div>
+              <label className="label" htmlFor="about">About</label>
+              <textarea id="about" name="about" rows={3} defaultValue={p?.about} className="field resize-y" />
+            </div>
+            <div>
+              <label className="label" htmlFor="description">Description</label>
+              <textarea id="description" name="description" rows={6} defaultValue={p?.description} className="field resize-y" />
+            </div>
+          </div>
+        </details>
+
+        <details className="border-2 border-ink/30 p-4" open={!!(p?.seoTitle || p?.seoDescription)}>
+          <summary className="cursor-pointer text-sm font-semibold">Google / search details (optional)</summary>
+          <p className="mt-3 text-xs text-clay">Leave all of these empty and the site writes them for you from the name, size and description.</p>
+          <div className="mt-5 space-y-6">
+            <div>
+              <label className="label" htmlFor="seoTitle">Page title in Google (up to 70 characters)</label>
+              <input id="seoTitle" name="seoTitle" maxLength={70} defaultValue={p?.seoTitle} placeholder="Automatic" className="field" />
+            </div>
+            <div>
+              <label className="label" htmlFor="seoDescription">Description in Google (up to 170 characters)</label>
+              <textarea id="seoDescription" name="seoDescription" rows={2} maxLength={170} defaultValue={p?.seoDescription} placeholder="Automatic" className="field resize-y" />
+            </div>
+            <div>
+              <label className="label" htmlFor="slug">Web address ending</label>
+              <input id="slug" name="slug" defaultValue={p?.slug} placeholder="Automatic, from the name" className="field" />
+            </div>
+          </div>
+        </details>
 
         <div>
           <span className="label">Photos</span>
@@ -88,7 +92,7 @@ export default async function ProductEditor({ params }: { params: { id: string }
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" className="h-28 w-24 rounded object-cover" />
                   <span className="mt-1 flex items-center justify-center gap-1.5 text-xs">
-                    <input type="checkbox" name="keep" value={src} defaultChecked className="accent-[#14110F]" /> keep
+                    <input type="checkbox" name="keep" value={src} defaultChecked className="accent-[#1F4D34]" /> keep
                   </span>
                 </label>
               ))}

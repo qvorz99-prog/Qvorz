@@ -92,14 +92,17 @@ export const allFaqs = (eta?: string) => faqGroups(eta).flatMap((g) => g.faqs);
 type FaqProduct = { name: string; size: string; price: number; oldPrice: number | null; stock: number; inStock: boolean; tagline: string };
 
 // Questions generated from a product's own data, for the product page and its schema.
-export function productFaqs(p: FaqProduct, eta = "3 to 5 working days") {
+export function productFaqs(p: FaqProduct, eta = "3 to 5 working days", sizes: { label: string; price: number }[] = []) {
   const label = `${p.name}${p.size ? " " + p.size : ""}`;
   const ok = p.inStock && p.stock > 0;
   const out = [
     { q: `What is the price of ${label} in Pakistan?`, a: `${label} costs ${money(p.price)}${p.oldPrice && p.oldPrice > p.price ? `, reduced from ${money(p.oldPrice)}` : ""}. Delivery is a flat ${money(DELIVERY)} per order.` },
     { q: `Is ${p.name} in stock?`, a: ok ? `Yes, ${p.name} is in stock${p.stock <= 5 ? `, with only ${p.stock} left` : ""}.` : `${p.name} is currently out of stock.` },
   ];
-  if (p.size) out.push({ q: `What size is ${p.name}?`, a: `${p.name} comes in ${p.size}.` });
+  if (sizes.length > 1) {
+    out[0] = { q: `What is the price of ${p.name} in Pakistan?`, a: `${sizes.map((v) => `${v.label} costs ${money(v.price)}`).join(", ")}. Delivery is a flat ${money(DELIVERY)} per order.` };
+    out.push({ q: `What sizes does ${p.name} come in?`, a: `${p.name} comes in ${sizes.map((v) => v.label).join(" and ")}.` });
+  } else if (p.size) out.push({ q: `What size is ${p.name}?`, a: `${p.name} comes in ${p.size}.` });
   out.push(
     { q: `Can I get ${p.name} with cash on delivery?`, a: "Yes. Cash on delivery is available across Pakistan, and you can also pay by JazzCash or Easypaisa." },
     { q: `How long will ${p.name} take to arrive?`, a: `Orders usually arrive in ${eta} after dispatch. Remote areas can take longer. You get a tracking ID when it ships.` },

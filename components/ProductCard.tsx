@@ -14,12 +14,14 @@ export type CardProduct = {
   inStock: boolean;
   stock: number;
   images: string;
+  _count?: { variants: number };
 };
 
 export default function ProductCard({ p, index }: { p: CardProduct; index: number }) {
   const img = parseImages(p.images)[0];
   const off = discountPct(p.price, p.oldPrice);
   const ok = isAvailable(p);
+  const sizes = p._count?.variants ?? 0;
 
   return (
     <div className="flex flex-col" data-card>
@@ -44,11 +46,15 @@ export default function ProductCard({ p, index }: { p: CardProduct; index: numbe
         <p className="line-clamp-1 text-xs text-clay">{[p.size, p.tagline].filter(Boolean).join(" · ")}</p>
         <p className="mt-2 tabular-nums">
           {p.oldPrice && p.oldPrice > p.price && <span className="block text-sm text-clay line-through">{money(p.oldPrice)}</span>}
-          <span className="text-[17px]">{money(p.price)}</span>
+          <span className="text-[17px]">{sizes > 1 && <span className="mr-1 text-xs text-clay">From</span>}{money(p.price)}</span>
         </p>
       </Link>
       <div className="mt-auto">
-        <QuickAdd p={{ id: p.id, slug: p.slug, name: p.name, price: p.price, size: p.size, image: img ?? null, max: ok ? p.stock : 0 }} />
+        {sizes > 0 ? (
+          <Link href={`/product/${p.slug}`} className="btn-ghost mt-3 w-full !py-3">{ok ? "Choose size" : "Sold out"}</Link>
+        ) : (
+          <QuickAdd p={{ id: p.id, slug: p.slug, name: p.name, price: p.price, size: p.size, image: img ?? null, max: ok ? p.stock : 0 }} />
+        )}
       </div>
     </div>
   );

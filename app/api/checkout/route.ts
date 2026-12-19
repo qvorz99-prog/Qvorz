@@ -11,6 +11,7 @@ import { isWallet, methodLabel, wallets } from "@/lib/pay";
 import { clean } from "@/lib/sanitize";
 import { notify } from "@/lib/notify";
 import { allow, clientIp } from "@/lib/ratelimit";
+import { parseLine } from "@/lib/variants";
 import { randomName, readImage } from "@/lib/upload";
 
 export const runtime = "nodejs";
@@ -80,21 +81,36 @@ export async function POST(req: Request) {
     wanted.set(it.id, (wanted.get(it.id) ?? 0) + qty);
   }
 
-  const products = await prisma.product.findMany({ where: { id: { in: [...wanted.keys()] }, active: true } });
-  if (products.length !== wanted.size) return bad("One of the products in your cart is no longer available.");
-
-  const lines = products.map((p) => ({ p, qty: wanted.get(p.id)! }));
+  // a line is "productId" or "productId:variantId" (a size)
+  const parsed = [...wanted.entries()].map(([key, qty]) => ({ ...parseLine(key), qty }));
+  const products = await prisma.product.findMany({
+    where: { id: { in: [...new Set(parsed.map((l) => l.productId))] }, active: true },
+    include: { variants: true },
+  });
+  const lines: { p: (typeof products)[number]; v?: (typeof products)[number]["variants"][number]; qty: number }[] = [];
+  for (const l of parsed) {
+    const p = products.find((x) => x.id === l.productId);
+    if (!p) return bad("One of the products in your cart is no longer available.");
+    if (p.variants.length > 0) {
+      const v = l.variantId ? p.variants.find((x) => x.id === l.variantId) : undefined;
+      if (!v) return bad(`Please choose a size for ${p.name} again.`);
+      lines.push({ p, v, qty: l.qty });
+    } else {
+      if (l.variantId) return bad("One of the products in your cart changed. Please add it again.");
+      lines.push({ p, qty: l.qty });
+    }
+  }
   for (const l of lines) {
-    if (!l.p.inStock || l.p.stock < l.qty) {
-      return bad(
-        l.p.stock > 0 && l.p.inStock
-          ? `Only ${l.p.stock} of ${l.p.name} left. Please reduce the quantity.`
-          : `${l.p.name} is out of stock.`
-      );
+    const stock = l.v ? l.v.stock : l.p.stock;
+    const inStock = l.v ? l.v.inStock : l.p.inStock;
+    const label = l.v ? `${l.p.name} ${l.v.label}` : l.p.name;
+    if (!inStock || stock < l.qty) {
+      return bad(stock > 0 && inStock ? `Only ${stock} of ${label} left. Please reduce the quantity.` : `${label} is out of stock.`);
     }
   }
 
-  const subtotal = lines.reduce((n, l) => n + l.p.price * l.qty, 0);
+  const unit = (l: (typeof lines)[number]) => (l.v ? l.v.price : l.p.price);
+  const subtotal = lines.reduce((n, l) => n + unit(l) * l.qty, 0);
   const total = subtotal + DELIVERY;
 
   let receiptUrl = "";
@@ -112,11 +128,21 @@ export async function POST(req: Request) {
   try {
     order = await prisma.$transaction(async (tx) => {
       for (const l of lines) {
-        const r = await tx.product.updateMany({
-          where: { id: l.p.id, inStock: true, active: true, stock: { gte: l.qty } },
-          data: { stock: { decrement: l.qty } },
-        });
-        if (r.count === 0) throw new Error(`STOCK:${l.p.name}`);
+        if (l.v) {
+          const rv = await tx.variant.updateMany({
+            where: { id: l.v.id, inStock: true, stock: { gte: l.qty } },
+            data: { stock: { decrement: l.qty } },
+          });
+          if (rv.count === 0) throw new Error(`STOCK:${l.p.name} ${l.v.label}`);
+          // the product's own stock is the sum of its sizes
+          await tx.product.updateMany({ where: { id: l.p.id }, data: { stock: { decrement: l.qty } } });
+        } else {
+          const r = await tx.product.updateMany({
+            where: { id: l.p.id, inStock: true, active: true, stock: { gte: l.qty } },
+            data: { stock: { decrement: l.qty } },
+          });
+          if (r.count === 0) throw new Error(`STOCK:${l.p.name}`);
+        }
       }
       return tx.order.create({
         data: {
@@ -126,7 +152,7 @@ export async function POST(req: Request) {
           subtotal, delivery: DELIVERY, total,
           items: {
             create: lines.map((l) => ({
-              productId: l.p.id, name: l.p.name, size: l.p.size, price: l.p.price, qty: l.qty,
+              productId: l.p.id, variantId: l.v?.id ?? null, name: l.p.name, size: l.v ? l.v.label : l.p.size, price: unit(l), qty: l.qty,
             })),
           },
         },
@@ -146,7 +172,10 @@ export async function POST(req: Request) {
     body: `${name}, ${city} · ${money(total)} · ${methodLabel(method)}${receiptUrl ? " · receipt attached" : ""}`,
     link: `/orders/${order.id}`,
   });
-  const low = await prisma.product.findMany({ where: { id: { in: lines.map((l) => l.p.id) }, stock: { lte: 3 } }, select: { name: true, stock: true } });
+  const low = [
+    ...(await prisma.product.findMany({ where: { id: { in: lines.filter((l) => !l.v).map((l) => l.p.id) }, stock: { lte: 3 } }, select: { name: true, stock: true } })),
+    ...(await prisma.variant.findMany({ where: { id: { in: lines.filter((l) => l.v).map((l) => l.v!.id) }, stock: { lte: 3 } }, select: { label: true, stock: true, product: { select: { name: true } } } })).map((v) => ({ name: `${v.product.name} ${v.label}`, stock: v.stock })),
+  ];
   for (const p of low) await notify({ kind: "STOCK", title: `Low stock: ${p.name}`, body: p.stock === 0 ? "Sold out" : `Only ${p.stock} left`, link: "/products" });
   return NextResponse.json({ url: `/order/${order.token}?placed=1` });
 }

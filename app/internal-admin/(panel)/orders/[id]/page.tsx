@@ -120,7 +120,7 @@ export default async function OrderAdmin({ params }: { params: { id: string } })
       {!locked && (
         <p className="mt-6">
           <a href={waUpdate} target="_blank" rel="noreferrer" className="btn-ghost">Send update on WhatsApp</a>
-          <Link href={adminHref(`/print?id=${o.id}`)} target="_blank" className="btn-ghost ml-3">Print slip</Link>
+          <Link href={adminHref(`/print?id=${o.id}&size=80`)} target="_blank" className="btn-ghost ml-3">Print slip</Link>
           <span className="ml-3 text-xs text-clay">Save courier and tracking ID first. Courier collects: <b>{money(codAmount(o))}</b></span>
         </p>
       )}

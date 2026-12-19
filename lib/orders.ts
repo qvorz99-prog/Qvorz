@@ -12,6 +12,9 @@ export async function cancelOrder(id: number) {
           data: { stock: { increment: it.qty } },
         });
       }
+      if (it.variantId) {
+        await tx.variant.updateMany({ where: { id: it.variantId }, data: { stock: { increment: it.qty } } });
+      }
     }
     await tx.order.update({ where: { id }, data: { status: "CANCELLED" } });
   });

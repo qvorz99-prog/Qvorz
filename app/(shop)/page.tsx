@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default async function Home() {
   const [s, products] = await Promise.all([
     getSettings(),
-    prisma.product.findMany({ where: { active: true }, orderBy: [{ featured: "desc" }, { createdAt: "asc" }] }),
+    prisma.product.findMany({ where: { active: true }, orderBy: [{ featured: "desc" }, { createdAt: "asc" }], include: { _count: { select: { variants: true } } } }),
   ]);
   const faqs = homeFaqs(s["delivery.eta"]);
   const titleLines = s["hero.title"].split("\n");
